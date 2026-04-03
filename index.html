@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Clinic Dashboard</title>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <h1 class="title">🏥 Clinic Dashboard</h1>
+
+  <div class="dashboard">
+
+    <div class="card">
+      <h2>👥 Patients</h2>
+      <p id="patients">0</p>
+    </div>
+
+    <div class="card">
+      <h2>👨‍⚕️ Doctors</h2>
+      <p id="doctors">0</p>
+    </div>
+
+    <div class="card">
+      <h2>📅 Today Appointments</h2>
+      <p id="appointments">0</p>
+    </div>
+
+    <div class="card">
+      <h2>💰 Invoices</h2>
+      <p id="invoices">0</p>
+    </div>
+
+    <div class="card">
+      <h2>🛏️ Rooms Used</h2>
+      <p id="roomsUsed">0</p>
+    </div>
+
+    <div class="card">
+      <h2>🛌 Rooms Available</h2>
+      <p id="roomsFree">0</p>
+    </div>
+
+  </div>
+
+  <script>
+    // 🔥 Fetch data from backend
+    fetch("http://localhost:3000/dashboard")
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById("patients").innerText = data.patients;
+        document.getElementById("doctors").innerText = data.doctors;
+        document.getElementById("appointments").innerText = data.todayAppointments;
+        document.getElementById("invoices").innerText = data.invoices;
+        document.getElementById("roomsUsed").innerText = data.roomsUsed;
+        document.getElementById("roomsFree").innerText = data.roomsFree;
+      })
+      .catch(err => console.error(err));
+  </script>
+
+</body>
+</html>

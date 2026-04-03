@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Invoices</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+.header {
+    background: #27ae60;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 20px;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+button {
+    width: 100%;
+    padding: 10px;
+    background: #27ae60;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1e8449;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+
+.total-box {
+    font-size: 20px;
+    font-weight: bold;
+    color: #27ae60;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>💰 Invoices Management</h1>
+</div>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+    <h3>➕ New Invoice</h3>
+
+    <label>Patient</label>
+    <select id="patientSelect"></select>
+
+    <label>Total Amount</label>
+    <input type="number" id="total" placeholder="Enter amount">
+
+    <button onclick="addInvoice()">Save Invoice</button>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <h3>📋 Invoices List</h3>
+
+    <div class="total-box">
+        💰 Total Revenue: <span id="totalRevenue">0</span> DA
+    </div>
+
+    <br>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Patient</th>
+                <th>Total</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody id="invoicesTable"></tbody>
+    </table>
+</div>
+
+</div>
+
+<script>
+
+// 🔹 Load patients
+async function loadPatients() {
+    const res = await fetch("http://localhost:3000/patients");
+    const data = await res.json();
+
+    let select = document.getElementById("patientSelect");
+
+    data.forEach(p => {
+        select.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+    });
+}
+
+// 🔹 Load invoices
+async function loadInvoices() {
+    const res = await fetch("http://localhost:3000/invoices");
+    const data = await res.json();
+
+    let table = document.getElementById("invoicesTable");
+    table.innerHTML = "";
+
+    let total = 0;
+
+    data.forEach(i => {
+        total += parseFloat(i.total);
+
+        table.innerHTML += `
+        <tr>
+            <td>${i.id}</td>
+            <td>${i.name}</td>
+            <td>${i.total}</td>
+            <td>${i.date}</td>
+        </tr>`;
+    });
+
+    document.getElementById("totalRevenue").innerText = total;
+}
+
+// 🔹 Add invoice
+async function addInvoice() {
+    const data = {
+        patient_id: document.getElementById("patientSelect").value,
+        total: document.getElementById("total").value
+    };
+
+    await fetch("http://localhost:3000/invoices", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    loadInvoices();
+}
+
+loadPatients();
+loadInvoices();
+
+</script>
+
+</body>
+</html>

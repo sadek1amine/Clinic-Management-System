@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hospital Rooms & Admissions System</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f4f6f9;
+}
+
+.header {
+    background: #e67e22;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 20px;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    margin-bottom: 15px;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+}
+
+button {
+    background: #e67e22;
+    color: white;
+    cursor: pointer;
+    border: none;
+}
+
+button:hover {
+    background: #ca6f1e;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+
+.badge {
+    padding: 5px 10px;
+    border-radius: 5px;
+    color: white;
+}
+
+.free { background: green; }
+.used { background: red; }
+
+#notifications div {
+    background: #ffcc00;
+    padding: 8px;
+    margin: 5px 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>🏥 Hospital Rooms & Admissions System</h1>
+</div>
+
+<div class="container">
+
+<!-- LEFT SIDE -->
+<div>
+
+<!-- ADMISSION FORM -->
+<div class="card">
+    <h3>➕ Admit Patient</h3>
+
+    <label>Patient</label>
+    <select id="patientSelect"></select>
+
+    <label>Doctor</label>
+    <select id="doctorSelect"></select>
+
+    <label>Room</label>
+    <select id="roomSelect"></select>
+
+    <label>Entry Date</label>
+    <input type="date" id="entryDate">
+
+    <button onclick="addAdmission()">Admit Patient</button>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div class="card">
+    <h3>🚨 Notifications</h3>
+    <div id="notifications"></div>
+</div>
+
+<!-- CHART -->
+<div class="card">
+    <h3>📊 Dashboard</h3>
+    <canvas id="roomChart"></canvas>
+</div>
+
+</div>
+
+<!-- RIGHT SIDE -->
+<div>
+<!-- TABLE -->
+<div class="card">
+    <h3>📋 Admissions</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Room</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="admissionsTable"></tbody>
+    </table>
+<!-- CALENDAR -->
+<div class="card">
+    <h3>📅 Room Calendar</h3>
+    <div id="calendar"></div>
+</div>
+
+
+
+    <br>
+    <a href="http://localhost:3000/admissions/export/csv">
+        📥 Download CSV
+    </a>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// =====================
+// DATA LOADERS
+// =====================
+
+async function loadPatients() {
+    let res = await fetch("http://localhost:3000/patients");
+    let data = await res.json();
+
+    let select = document.getElementById("patientSelect");
+    select.innerHTML = "";
+
+    data.forEach(p => {
+        select.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+    });
+}
+
+async function loadDoctors() {
+    let res = await fetch("http://localhost:3000/doctors");
+    let data = await res.json();
+
+    let select = document.getElementById("doctorSelect");
+    select.innerHTML = "";
+
+    data.forEach(d => {
+        select.innerHTML += `<option value="${d.id}">${d.name}</option>`;
+    });
+}
+
+async function loadRooms() {
+    let res = await fetch("http://localhost:3000/rooms");
+    let data = await res.json();
+
+    let select = document.getElementById("roomSelect");
+    select.innerHTML = "";
+
+    data.forEach(r => {
+        if (r.status === "free") {
+            select.innerHTML += `<option value="${r.id}">
+                Room ${r.number} (${r.type})
+            </option>`;
+        }
+    });
+}
+
+// =====================
+// ADMISSIONS TABLE
+// =====================
+
+async function loadAdmissions() {
+    let res = await fetch("http://localhost:3000/admissions");
+    let data = await res.json();
+
+    let table = document.getElementById("admissionsTable");
+    table.innerHTML = "";
+
+    data.forEach(a => {
+
+        let status = a.exit_date ? "free" : "used";
+        let text = a.exit_date ? "Finished" : "Active";
+
+        table.innerHTML += `
+        <tr>
+            <td>${a.id}</td>
+            <td>${a.patient_name}</td>
+            <td>${a.doctor_name}</td>
+            <td>Room ${a.room_number}</td>
+            <td>${a.entry_date}</td>
+            <td>${a.exit_date || "-"}</td>
+            <td><span class="badge ${status}">${text}</span></td>
+            <td>
+                ${!a.exit_date ? `<button onclick="discharge(${a.id})">Exit</button>` : ""}
+                <button onclick="openPDF(${a.id})">PDF</button>
+            </td>
+        </tr>`;
+    });
+
+    if (data.length === 0) {
+        notify("No admissions found");
+    }
+}
+
+// =====================
+// ADD ADMISSION
+// =====================
+
+async function addAdmission() {
+    const data = {
+        patient_id: document.getElementById("patientSelect").value,
+        doctor_id: document.getElementById("doctorSelect").value,
+        room_id: document.getElementById("roomSelect").value,
+        entry_date: document.getElementById("entryDate").value
+    };
+
+    await fetch("http://localhost:3000/admissions", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    notify("Patient Admitted Successfully!");
+
+    refresh();
+}
+
+// =====================
+// DISCHARGE
+// =====================
+
+async function discharge(id) {
+    await fetch(`http://localhost:3000/admissions/${id}/exit`, {
+        method: "PUT"
+    });
+
+    notify("Patient Discharged!");
+
+    refresh();
+}
+
+// =====================
+// PDF REPORT
+// =====================
+
+function openPDF(id) {
+    window.open(`http://localhost:3000/admissions/${id}/pdf`);
+}
+
+// =====================
+// NOTIFICATIONS
+// =====================
+
+function notify(msg) {
+    let box = document.getElementById("notifications");
+    box.innerHTML += `<div>🚨 ${msg}</div>`;
+}
+
+// =====================
+// CALENDAR
+// =====================
+
+async function loadCalendar() {
+    let res = await fetch("http://localhost:3000/admissions");
+    let data = await res.json();
+
+    let cal = document.getElementById("calendar");
+    cal.innerHTML = "";
+
+    data.forEach(a => {
+        cal.innerHTML += `
+        <div>
+            🏥 Room ${a.room_number} - ${a.patient_name}
+            <br>
+            📅 ${a.entry_date} → ${a.exit_date || "Now"}
+        </div>`;
+    });
+}
+
+// =====================
+// CHART
+// =====================
+
+async function loadChart() {
+    let res = await fetch("http://localhost:3000/dashboard");
+    let data = await res.json();
+
+    new Chart(document.getElementById("roomChart"), {
+        type: "doughnut",
+        data: {
+            labels: ["Free", "Used"],
+            datasets: [{
+                data: [data.roomsFree, data.roomsUsed]
+            }]
+        }
+    });
+}
+
+// =====================
+// REFRESH ALL
+// =====================
+
+function refresh() {
+    loadPatients();
+    loadDoctors();
+    loadRooms();
+    loadAdmissions();
+    loadCalendar();
+    loadChart();
+}
+
+// =====================
+// INIT
+// =====================
+
+refresh();
+
+</script>
+
+</body>
+</html>

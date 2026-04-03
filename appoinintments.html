@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Appointments</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+.header {
+    background: #2c3e50;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 20px;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+button {
+    width: 100%;
+    padding: 10px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2980b9;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+
+.status {
+    padding: 5px 10px;
+    border-radius: 5px;
+    color: white;
+}
+
+.confirmed { background: green; }
+.pending { background: orange; }
+.canceled { background: red; }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>📅 Appointments Management</h1>
+</div>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+    <h3>➕ New Appointment</h3>
+
+    <label>Patient</label>
+    <select id="patientSelect"></select>
+
+    <label>Doctor</label>
+    <select id="doctorSelect"></select>
+
+    <label>Date</label>
+    <input type="date" id="date">
+
+    <label>Time</label>
+    <input type="time" id="time">
+
+    <label>Status</label>
+    <select id="status">
+        <option value="pending">Pending</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="canceled">Canceled</option>
+    </select>
+
+    <button onclick="addAppointment()">Save Appointment</button>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <h3>📋 Appointments List</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="appointmentsTable"></tbody>
+    </table>
+</div>
+
+</div>
+
+<script>
+// 🔹 Load patients + doctors
+async function loadData() {
+    const patients = await fetch("http://localhost:3000/patients").then(res => res.json());
+    const doctors = await fetch("http://localhost:3000/doctors").then(res => res.json());
+
+    let pSelect = document.getElementById("patientSelect");
+    let dSelect = document.getElementById("doctorSelect");
+
+    patients.forEach(p => {
+        pSelect.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+    });
+
+    doctors.forEach(d => {
+        dSelect.innerHTML += `<option value="${d.id}">${d.name}</option>`;
+    });
+}
+
+// 🔹 Load appointments
+async function loadAppointments() {
+    const res = await fetch("http://localhost:3000/appointments");
+    const data = await res.json();
+
+    let table = document.getElementById("appointmentsTable");
+    table.innerHTML = "";
+
+    data.forEach(a => {
+        table.innerHTML += `
+        <tr>
+            <td>${a.id}</td>
+            <td>${a.patient_name}</td>
+            <td>${a.doctor_name}</td>
+            <td>${a.date}</td>
+            <td>${a.time}</td>
+            <td><span class="status ${a.status}">${a.status}</span></td>
+        </tr>`;
+    });
+}
+
+// 🔹 Add appointment
+async function addAppointment() {
+    const data = {
+        patient_id: document.getElementById("patientSelect").value,
+        doctor_id: document.getElementById("doctorSelect").value,
+        date: document.getElementById("date").value,
+        time: document.getElementById("time").value,
+        status: document.getElementById("status").value
+    };
+
+    await fetch("http://localhost:3000/appointments", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    loadAppointments();
+}
+
+loadData();
+loadAppointments();
+</script>
+
+</body>
+</html>

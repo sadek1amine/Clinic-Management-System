@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lab Tests</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+.header {
+    background: #8e44ad;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 20px;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+button {
+    width: 100%;
+    padding: 10px;
+    background: #8e44ad;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #6c3483;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>🧪 Lab Tests Management</h1>
+</div>
+
+<div class="container">
+
+<!-- ADD RESULT -->
+<div class="card">
+    <h3>➕ Add Test Result</h3>
+
+    <label>Patient</label>
+    <select id="patientSelect"></select>
+
+    <label>Test</label>
+    <select id="testSelect"></select>
+
+    <label>Result</label>
+    <input type="text" id="result" placeholder="Enter result">
+
+    <button onclick="addResult()">Save Result</button>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <h3>📋 Test Results</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Patient</th>
+                <th>Test</th>
+                <th>Result</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody id="resultsTable"></tbody>
+    </table>
+</div>
+
+</div>
+
+<script>
+
+// 🔹 Load patients
+async function loadPatients() {
+    const res = await fetch("http://localhost:3000/patients");
+    const data = await res.json();
+
+    let select = document.getElementById("patientSelect");
+
+    data.forEach(p => {
+        select.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+    });
+}
+
+// 🔹 Load tests
+async function loadTests() {
+    const res = await fetch("http://localhost:3000/lab-tests");
+    const data = await res.json();
+
+    let select = document.getElementById("testSelect");
+
+    data.forEach(t => {
+        select.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+    });
+}
+
+// 🔹 Load results
+async function loadResults() {
+    const res = await fetch("http://localhost:3000/test-results");
+    const data = await res.json();
+
+    let table = document.getElementById("resultsTable");
+    table.innerHTML = "";
+
+    data.forEach(r => {
+        table.innerHTML += `
+        <tr>
+            <td>${r.id}</td>
+            <td>${r.patient_name}</td>
+            <td>${r.test_name}</td>
+            <td>${r.result}</td>
+            <td>${r.date}</td>
+        </tr>`;
+    });
+}
+
+// 🔹 Add result
+async function addResult() {
+    const data = {
+        patient_id: document.getElementById("patientSelect").value,
+        test_id: document.getElementById("testSelect").value,
+        result: document.getElementById("result").value
+    };
+
+    await fetch("http://localhost:3000/test-results", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    loadResults();
+}
+
+loadPatients();
+loadTests();
+loadResults();
+
+</script>
+
+</body>
+</html>
